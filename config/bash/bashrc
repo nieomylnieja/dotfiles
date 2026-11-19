@@ -154,6 +154,25 @@ fi
 # Hook for direnv.
 eval "$(direnv hook bash)"
 
+# Keep fnm ahead of PATH changes from direnv and Devbox.
+__fnm_prefer_node() {
+  local previous_exit_status=$?
+  if [[ -n ${FNM_MULTISHELL_PATH-} && -d ${FNM_MULTISHELL_PATH}/bin ]]; then
+    local fnm_bin="${FNM_MULTISHELL_PATH}/bin"
+    case ${PATH-} in
+      "$fnm_bin" | "$fnm_bin":*) ;;
+      *)
+        local remaining_path=":${PATH-}:"
+        remaining_path=${remaining_path//":${fnm_bin}:"/:}
+        export PATH="${fnm_bin}${remaining_path%:}"
+        ;;
+    esac
+  fi
+  return "$previous_exit_status"
+}
+__fnm_prefer_node
+PROMPT_COMMAND="${PROMPT_COMMAND:+${PROMPT_COMMAND}$'\n'}__fnm_prefer_node"
+
 # Completions for programs with "cmd completion bash" generators
 for cmd in kubefwd; do
   command -v "${cmd}" &> /dev/null && eval "$(${cmd} completion bash)"
