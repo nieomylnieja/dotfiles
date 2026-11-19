@@ -1,0 +1,16 @@
+{
+  "agent": {
+    "privileged": true
+  },
+  "feature": {
+    "fs": "local",
+    "network": {
+      "incoming": {
+        "mode": "off"
+      },
+      "outgoing": {
+        "ignore_localhost": true
+      }
+    }
+  }
+}
