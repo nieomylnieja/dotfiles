@@ -1,2 +1,4 @@
 ui:
   icons: nerd-fonts-filetype
+  sideBySide: true
+  theme: nord
