@@ -26,12 +26,6 @@ let
         ]}"
     '';
   };
-  # Remove this backport after nixpkgs packages a Waybar release with Hyprland Lua dispatch support.
-  waybarWithLuaDispatch = pkgs.waybar.overrideAttrs (oldAttrs: {
-    patches = (oldAttrs.patches or [ ]) ++ [
-      ./patches/waybar-hyprland-lua-dispatch.patch
-    ];
-  });
   vlcWithPrevNext = pkgs.symlinkJoin {
     name = "vlc-with-prev-next";
     paths = [ pkgs.vlc ];
@@ -44,6 +38,10 @@ let
         --replace-fail "${pkgs.vlc}/bin/vlc" "$out/bin/vlc"
     '';
   };
+  flatpakDataDirs = [
+    "${config.xdg.dataHome}/flatpak/exports/share"
+    "/var/lib/flatpak/exports/share"
+  ];
   sessionVariables = {
     DOTFILES = "${dotfilesDir}";
     XDG_SESSION_TYPE = "wayland";
@@ -88,6 +86,7 @@ in
     homeDirectory = homeDir;
     stateVersion = "24.11";
     inherit sessionVariables;
+    sessionSearchVariables.XDG_DATA_DIRS = flatpakDataDirs;
   };
 
   home.packages = with pkgs; [
@@ -118,6 +117,7 @@ in
     bun
     cachix
     cargo
+    chatgpt
     cliphist
     csvkit
     codex-acp
@@ -257,13 +257,14 @@ in
     unzip
     uv
     vhs
-    waybarWithLuaDispatch
+    waybar
     wezterm
     wl-clipboard
     wlr-randr
     zathura
     zoxide
     zip
+    zed-editor
     yarn
     yubikey-manager
     yq
@@ -378,6 +379,10 @@ in
 
   xdg.configFile = {
     "git/config".source = ../git/config;
+    "zed/settings.json".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/config/zed/settings.json";
+    "zed/keymap.json".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/config/zed/keymap.json";
+    "zed/tasks.json".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/config/zed/tasks.json";
+    "diffnav/config.yml".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/config/diffnav/config.yml";
     "starship.toml".source = ../starship/starship.toml;
     "rofi".source = ../rofi;
     # "wezterm".source = ../wezterm;
@@ -405,9 +410,17 @@ in
           value = [ "swayimg.desktop" ];
         })
         imageTypes);
+      orcaTypes = [ "model/stl" "application/sla" "model/3mf" "application/vnd.ms-3mfdocument" ];
+      orcaAssociations = builtins.listToAttrs (map
+        (t: {
+          name = t;
+          value = [ "io.github.Snapmaker.Snapmaker_Orca.desktop" ];
+        })
+        orcaTypes);
     in
     {
       enable = true;
+      associations.added = orcaAssociations;
       defaultApplications =
         {
           "application/pdf" = [ "org.pwmt.zathura.desktop" ];
@@ -421,7 +434,8 @@ in
             "prismlauncher.desktop"
           ];
         }
-        // imageAssociations;
+        // imageAssociations
+        // orcaAssociations;
     };
 
   # User session variables for login shells and systemd/UWSM-launched programs.
@@ -491,12 +505,12 @@ in
     };
 
     Service = {
-      ExecStart = "${waybarWithLuaDispatch}/bin/waybar";
+      ExecStart = "${pkgs.waybar}/bin/waybar";
       Restart = "always";
       RestartSec = 2;
       Environment = [
         "PATH=${lib.makeBinPath [ pkgs.bash pkgs.coreutils pkgs.gawk pkgs.jq pkgs.procps ]}"
-        "XDG_DATA_DIRS=${pkgs.hicolor-icon-theme}/share:${homeDir}/.nix-profile/share:/etc/profiles/per-user/mh/share:/run/current-system/sw/share"
+        "XDG_DATA_DIRS=${lib.concatStringsSep ":" flatpakDataDirs}:${pkgs.hicolor-icon-theme}/share:${homeDir}/.nix-profile/share:/etc/profiles/per-user/mh/share:/run/current-system/sw/share"
       ];
     };
 

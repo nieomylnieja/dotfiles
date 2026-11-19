@@ -41,13 +41,21 @@ hl.env(
 
 -- Autostart
 hl.on("hyprland.start", function()
-    hl.exec_cmd("systemctl --user import-environment HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY XDG_RUNTIME_DIR PATH")
+    -- Portals require the graphical session target after its Wayland environment is imported.
+    hl.exec_cmd(
+        "systemctl --user import-environment HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY XDG_RUNTIME_DIR PATH"
+            .. " && systemctl --user start nixos-fake-graphical-session.target"
+    )
     hl.exec_cmd("systemctl --user restart hyprdynamicmonitors.service")
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("systemctl --user restart waybar.service")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
+end)
+
+hl.on("hyprland.shutdown", function()
+    os.execute("systemctl --user stop graphical-session.target")
 end)
 
 hl.config({

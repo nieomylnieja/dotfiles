@@ -29,16 +29,14 @@
   boot.loader.systemd-boot.graceful = true;
   boot.loader.efi.canTouchEfiVariables = false;
 
-  # Intel GPU display driver selection.
+  # Use i915 for this Raptor Lake-P GPU after repeated xe render engine hangs.
+  boot.blacklistedKernelModules = [ "xe" ];
+  boot.initrd.kernelModules = [ "i915" ];
   boot.kernelParams = [
-    # Linux 6.18 loads xe for this Raptor Lake-P GPU, but requires an explicit
-    # force_probe for PCI ID a7a0. Without it the system falls back to simpledrm,
-    # leaving the laptop panel without a usable backlight device.
-    "xe.force_probe=a7a0"
-    # The Dell dock resume path trips xe's DisplayPort MST topology handling
-    # during hibernate restore, which aborts Hyprland while outputs reconnect.
-    "xe.enable_dp_mst=0"
-    "i915.force_probe=!a7a0"
+    "xe.force_probe=!a7a0"
+    "i915.force_probe=a7a0"
+    # Retain the DisplayPort MST workaround for the Dell dock resume path.
+    "i915.enable_dp_mst=0"
   ];
 
   # Allow debuggers (like GoLand) to attach to running processes.
