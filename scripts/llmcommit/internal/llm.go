@@ -23,7 +23,7 @@ var baseSystemPrompt = template.Must(
 )
 
 const (
-	defaultOpenCodeModel           = "openai/gpt-5.6-luna-fast"
+	defaultOpenCodeModel           = "openai/gpt-6-luna-fast#low"
 	defaultOpenCodeReasoningEffort = "low"
 	opencodePromptName             = "commit-prompt.md"
 	opencodeRunMessage             = "Read the attached file and respond with only the commit message text."

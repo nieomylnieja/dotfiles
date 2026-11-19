@@ -119,7 +119,7 @@ func Test_OpenCodeClientCallOpenCode_usesDirectOpencodeInvocation(t *testing.T) 
 		model     string
 		wantModel string
 	}{
-		{name: "default model", model: defaultOpenCodeModel, wantModel: defaultOpenCodeModel + "#low"},
+		{name: "default model", model: defaultOpenCodeModel, wantModel: "openai/gpt-6-luna-fast#low"},
 		{name: "qualified model", model: "openai/gpt-5.4", wantModel: "openai/gpt-5.4#low"},
 		{name: "unqualified model", model: "gpt-5.4-fast", wantModel: "gpt-5.4-fast#low"},
 		{name: "explicit variant", model: "openai/gpt-5.4#high", wantModel: "openai/gpt-5.4#high"},
