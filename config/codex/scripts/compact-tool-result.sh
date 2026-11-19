@@ -4,7 +4,7 @@ set -euo pipefail
 
 readonly PROG="${0##*/}"
 readonly DEFAULT_THRESHOLD_CHARS=6000
-readonly DEFAULT_COMPACTOR_MODEL="gpt-5.4-mini"
+readonly DEFAULT_COMPACTOR_MODEL="gpt-6.2-sol"
 readonly DEFAULT_COMPACTOR_REASONING_EFFORT="low"
 readonly DEFAULT_AGENT_INPUT_MAX_CHARS=120000
 readonly DEFAULT_AGENT_TIMEOUT_SEC=75
@@ -256,6 +256,10 @@ estimate_compactor_dollars() {
   local output_rate
 
   case "${model}" in
+    gpt-6.2-sol)
+      input_rate="50"
+      output_rate="250"
+      ;;
     gpt-5.5)
       input_rate="125"
       output_rate="750"

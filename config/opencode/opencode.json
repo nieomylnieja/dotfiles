@@ -133,7 +133,6 @@
       "~/nobl9/repositories/**": "allow",
       "~/projects": "allow"
     },
-    "Context7_*": "allow",
     "atlassian_get*": "allow",
     "deepwiki_*": "allow",
     "slack_slack_read*": "allow",
@@ -145,7 +144,6 @@
     "grafana_query*": "allow",
     "grafana_search*": "allow",
     "grafana_get*": "allow",
-    "sequential-thinking_*": "allow",
     "pg-aiguide_*": "allow"
   }
 }

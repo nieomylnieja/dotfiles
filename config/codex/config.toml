@@ -1,9 +1,11 @@
 #:schema https://developers.openai.com/codex/config-schema.json
-model = "gpt-6-astra"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "xhigh"
+review_model = "gpt-6.2-astra"
 personality = "pragmatic"
 approvals_reviewer = "guardian_subagent"
 model_auto_compact_token_limit = 250000
+# Plan mode uses the session model. Select Astra with /model for complex plans.
 plan_mode_reasoning_effort = "max"
 model_reasoning_summary = "none"
 model_verbosity = "low"
@@ -24,6 +26,21 @@ network_access = true
 [tools.web_search]
 context_size = "low"
 
+[[hooks.SessionStart]]
+matcher = "^fork$"
+
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = '''
+printf '%s\n' \
+	'This is a newly forked chat.' \
+	'At the first user turn after this fork, call mcp__codex_tui__set_thread_title once if available.' \
+	'Choose a short, descriptive title based on the new user request, without a numeric fork suffix.' \
+	'Omit threadId to rename only this chat, then continue the requested task.'
+'''
+timeout = 5
+statusMessage = "Preparing fork title instruction"
+
 # [hooks]
 # [[hooks.PostToolUse]]
 # matcher = "*"
@@ -43,20 +60,12 @@ config_file = "/home/mh/.dotfiles/config/codex/agents/quick-inspector.toml"
 nickname_candidates = ["Scout", "Probe"]
 
 [mcp_servers]
-[mcp_servers.Context7]
-command = "npx"
-args = ["-y", "@upstash/context7-mcp"]
 [mcp_servers.atlassian]
 url = "https://mcp.atlassian.com/v1/mcp/authv2"
 [mcp_servers.deepwiki]
 url = "https://mcp.deepwiki.com/mcp"
-[mcp_servers.exa]
-url = "https://mcp.exa.ai/mcp"
 [mcp_servers.pg-aiguide]
 url = "https://mcp.tigerdata.com/docs"
-[mcp_servers.sequential-thinking]
-command = "npx"
-args = ["-y", "@modelcontextprotocol/server-sequential-thinking"]
 
 [tui]
 theme = "nord"

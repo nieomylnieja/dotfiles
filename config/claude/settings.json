@@ -132,7 +132,6 @@
       "WebSearch",
       "Write(/tmp/**)",
       "Write(~/.local/share/agents/**)",
-      "mcp__plugin_claude-code-home-manager_Context7__*",
       "mcp__plugin_claude-code-home-manager_atlassian__get*",
       "mcp__plugin_claude-code-home-manager_deepwiki__*",
       "mcp__plugin_claude-code-home-manager_grafana__get*",
@@ -143,7 +142,6 @@
       "mcp__plugin_claude-code-home-manager_groundcover__get*",
       "mcp__plugin_claude-code-home-manager_groundcover__query*",
       "mcp__plugin_claude-code-home-manager_pg-aiguide__*",
-      "mcp__plugin_claude-code-home-manager_sequential-thinking__*",
       "mcp__plugin_claude-code-home-manager_slack__slack_read*",
       "mcp__plugin_claude-code-home-manager_slack__slack_search*"
     ],
