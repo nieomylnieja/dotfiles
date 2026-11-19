@@ -91,7 +91,7 @@ config.command_palette_fg_color = nord.nord4
 config.command_palette_bg_color = nord.nord1
 
 config.scrollback_lines = 20000
-config.alternate_buffer_wheel_scroll_speed = 6
+config.alternate_buffer_wheel_scroll_speed = 1
 
 config.hyperlink_rules = {
   {
@@ -176,6 +176,20 @@ end)
 -- Let applications handle plain clicks; use Shift or Ctrl for terminal links
 -- while mouse reporting is active.
 config.mouse_bindings = {
+  {
+    event = { Down = { streak = 1, button = { WheelUp = 1 } } },
+    mods = 'NONE',
+    mouse_reporting = false,
+    alt_screen = false,
+    action = act.ScrollByLine(-1),
+  },
+  {
+    event = { Down = { streak = 1, button = { WheelDown = 1 } } },
+    mods = 'NONE',
+    mouse_reporting = false,
+    alt_screen = false,
+    action = act.ScrollByLine(1),
+  },
   {
     event = { Down = { streak = 1, button = 'Left' } },
     mods = 'NONE',
