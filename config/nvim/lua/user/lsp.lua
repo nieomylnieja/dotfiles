@@ -153,9 +153,9 @@ local servers = {
     },
   },
   ruff = {},
-  pyright = {
+  basedpyright = {
     settings = {
-      python = {
+      basedpyright = {
         analysis = {
           -- We want to rely on ruff diagnostics, having both creates duplicates.
           ignore = { "*" },

@@ -191,7 +191,7 @@ return {
         "gopls",
         "yaml-language-server",
         "json-lsp",
-        "pyright",
+        "basedpyright",
         "typescript-language-server",
         "nil",
         "bash-language-server",

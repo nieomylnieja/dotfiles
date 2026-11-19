@@ -59,7 +59,8 @@ M.create_link = function(mode)
   local origin_url = github_https_remote(origin)
 
   local sha = vim.trim(vim.fn.system("git rev-parse HEAD"))
-  local repo = trim_prefix(vim.api.nvim_buf_get_name(0), vim.fn.getcwd())
+  local root = vim.trim(vim.fn.system("git rev-parse --show-toplevel"))
+  local repo = trim_prefix(vim.api.nvim_buf_get_name(0), root)
   local line_number = vim.fn.line(mode)
   local end_line_number = line_number
   if mode == "v" then
