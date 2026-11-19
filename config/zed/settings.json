@@ -1,0 +1,45 @@
+{
+  "agent_servers": {
+    "codex-acp": {
+      "type": "registry"
+    }
+  },
+  "$schema": "zed://schemas/settings",
+  "theme": {
+    "mode": "dark",
+    "light": "One Light",
+    "dark": "Nord Dark"
+  },
+  "auto_install_extensions": {
+    "html": true,
+    "nord": true
+  },
+  "ui_font_size": 16,
+  "buffer_font_family": "Mononoki Nerd Font",
+  "buffer_font_size": 15,
+  "vim_mode": true,
+  "vim": {
+    "use_system_clipboard": "always"
+  },
+  "relative_line_numbers": "enabled",
+  "tab_size": 2,
+  "hard_tabs": false,
+  "soft_wrap": "none",
+  "which_key": {
+    "enabled": true,
+    "delay_ms": 500
+  },
+  "project_panel": {
+    "dock": "left"
+  },
+  "terminal": {
+    "font_family": "Mononoki Nerd Font Mono",
+    "dock": "right",
+    "default_width": 640,
+    "working_directory": "current_project_directory"
+  },
+  "file_scan_exclusions": [
+    "...",
+    "**/.aws"
+  ]
+}

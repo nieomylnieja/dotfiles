@@ -1,0 +1,54 @@
+[
+  {
+    "bindings": {
+      "ctrl-\\": "terminal_panel::Toggle"
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-alt-c": ["task::Spawn", { "task_name": "Codex" }]
+    }
+  },
+  {
+    "context": "Editor && mode == full && vim_mode == normal && !menu",
+    "bindings": {
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-l": "workspace::ActivatePaneRight",
+      "shift-h": "pane::ActivatePreviousItem",
+      "shift-l": "pane::ActivateNextItem",
+      "space e": "project_panel::ToggleFocus",
+      "space f f": "file_finder::Toggle",
+      "space f g": "project_search::ToggleFocus",
+      "space f b": "tab_switcher::Toggle",
+      "space f s": "outline::Toggle",
+      "space f m": "editor::Format",
+      "space r n": "editor::Rename",
+      "space c a": "editor::ToggleCodeActions",
+      "space g g": "git_panel::ToggleFocus",
+      "space a c": ["task::Spawn", { "task_name": "Codex" }],
+      "space w s": "project_symbols::Toggle",
+      "space q": "pane::CloseActiveItem"
+    }
+  },
+  {
+    "context": "ProjectPanel && not_editing",
+    "bindings": {
+      "ctrl-l": "editor::ToggleFocus"
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      "?": "which_key::ShowPendingBindings"
+    }
+  },
+  {
+    "context": "Workspace",
+    "unbind": {
+      "alt-/": "which_key::ShowPendingBindings"
+    }
+  }
+]
