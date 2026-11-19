@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz</title>
+  <style>
+    :root { color-scheme: light dark; font: 1rem/1.6 system-ui, sans-serif; }
+    body { margin: 0; background: light-dark(#f5f5f3, #191b1c); color: light-dark(#242728, #eeeeea); }
+    main { max-width: 48rem; margin-inline: auto; padding: 2rem 1rem 4rem; }
+    h1 { line-height: 1.2; overflow-wrap: anywhere; }
+    p { margin-block: .6rem 1.5rem; }
+    fieldset { min-inline-size: 0; margin-block: 1.5rem; padding: 1.25rem; border: 1px solid light-dark(#a8aeaa, #606864); border-radius: .5rem; }
+    legend { padding-inline: .4rem; font-weight: 650; }
+    .prompt { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 0 1rem; }
+    .option { display: flex; gap: .75rem; align-items: baseline; padding: .65rem; cursor: pointer; border-radius: .25rem; }
+    .option:hover { background: light-dark(#e4e9e5, #2b3530); }
+    .option span { white-space: pre-wrap; overflow-wrap: anywhere; min-inline-size: 0; }
+    input { flex-shrink: 0; accent-color: light-dark(#146746, #8bddb3); }
+    textarea { box-sizing: border-box; inline-size: 100%; min-block-size: 9rem; resize: vertical; padding: .75rem; font: inherit; color: inherit; background: light-dark(#fff, #212625); border: 1px solid light-dark(#7e8982, #76837b); border-radius: .25rem; }
+    button { padding: .75rem 1.25rem; border: 1px solid transparent; border-radius: .3rem; background: light-dark(#176345, #a0e0bd); color: light-dark(#fff, #102c1d); font: inherit; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    :focus-visible { outline: 3px solid light-dark(#145fc7, #90bfff); outline-offset: 3px; }
+    #status { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Quiz</h1>
+    <p id="description"></p>
+    <p id="instructions" hidden>Answer at your own pace. You can revise answers or leave questions blank. Feedback comes after submission.</p>
+    <form id="quiz" hidden>
+      <div id="questions"></div>
+      <p id="progress" aria-live="polite"></p>
+      <button type="submit">Submit quiz</button>
+    </form>
+    <p id="status" role="status">Loading quiz…</p>
+    <noscript>Enable JavaScript to take this quiz.</noscript>
+  </main>
+  <script>
+    const form = document.querySelector('#quiz');
+    const status = document.querySelector('#status');
+    const controls = [];
+    const letters = ['A', 'B', 'C', 'D'];
+
+    async function start() {
+      const response = await fetch('quiz');
+      if (!response.ok) throw new Error('Could not load the quiz. Return to the conversation for help.');
+      const quiz = await response.json();
+      document.title = quiz.title;
+      document.querySelector('#title').textContent = quiz.title;
+      document.querySelector('#description').textContent = quiz.description;
+      quiz.questions.forEach((question, index) => {
+        const fieldset = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        legend.textContent = `Question ${index + 1} · ${question.type === 'choice' ? 'A–D' : 'Open answer'}`;
+        const prompt = document.createElement('p');
+        prompt.className = 'prompt';
+        prompt.id = `prompt-${index}`;
+        prompt.textContent = question.prompt;
+        fieldset.append(legend, prompt);
+        const inputs = [];
+        if (question.type === 'choice') {
+          question.options.forEach((option, optionIndex) => {
+            const label = document.createElement('label');
+            label.className = 'option';
+            const input = document.createElement('input');
+            input.type = 'radio';
+            input.name = `question-${index}`;
+            input.value = letters[optionIndex];
+            const text = document.createElement('span');
+            text.textContent = `${letters[optionIndex]}. ${option}`;
+            label.append(input, text);
+            fieldset.append(label);
+            inputs.push(input);
+          });
+        } else {
+          const input = document.createElement('textarea');
+          input.name = `question-${index}`;
+          input.setAttribute('aria-labelledby', prompt.id);
+          fieldset.append(input);
+          inputs.push(input);
+        }
+        controls.push({ question, inputs });
+        document.querySelector('#questions').append(fieldset);
+      });
+      function answers() {
+        return controls.map(({ question, inputs }) => ({
+          questionId: question.id,
+          answer: question.type === 'choice'
+            ? inputs.find((input) => input.checked)?.value ?? null
+            : inputs[0].value.trim() ? inputs[0].value : null,
+        }));
+      }
+      function progress() {
+        document.querySelector('#progress').textContent = `${answers().filter((item) => item.answer !== null).length} of ${quiz.questions.length} answered`;
+      }
+      form.addEventListener('input', progress);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button');
+        button.disabled = true;
+        status.textContent = 'Submitting…';
+        try {
+          const result = await fetch('submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ answers: answers() }),
+          });
+          const body = await result.json();
+          if (!result.ok) throw new Error(body.error);
+          form.querySelectorAll('input, textarea').forEach((input) => { input.disabled = true; });
+          document.querySelector('#instructions').hidden = true;
+          button.textContent = 'Submitted';
+          status.textContent = 'Quiz submitted. Return to the conversation for your feedback.';
+        } catch (error) {
+          status.textContent = error instanceof TypeError
+            ? 'Could not confirm submission. Keep this page open and return to the conversation for help.'
+            : error.message;
+          button.disabled = false;
+        }
+      });
+      progress();
+      form.hidden = false;
+      document.querySelector('#instructions').hidden = false;
+      status.textContent = '';
+    }
+    start().catch((error) => { status.textContent = error.message; });
+  </script>
+</body>
+</html>

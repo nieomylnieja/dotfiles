@@ -3,10 +3,9 @@
 
 import argparse
 import os
-import subprocess
 import sys
 
-from download_video import OUTPUT_MARKER, output_path, redact_url, video_hostname
+from download_video import OUTPUT_MARKER, output_path, run_yt_dlp, video_hostname
 
 
 def extract_audio(
@@ -22,9 +21,6 @@ def extract_audio(
         output_dir = os.getcwd()
 
     command = [
-        "yt-dlp",
-        "--ignore-config",
-        url,
         "-o",
         f"{output_dir}/%(title)s.%(ext)s",
         "-f",
@@ -34,7 +30,6 @@ def extract_audio(
         audio_format,
         "--audio-quality",
         quality,
-        "--no-playlist",
         "--print",
         f"after_move:{OUTPUT_MARKER}%(filepath)s",
     ]
@@ -49,28 +44,16 @@ def extract_audio(
     print(f"Output format: {audio_format}", file=sys.stderr)
     print(f"Output directory: {output_dir}", file=sys.stderr)
 
-    try:
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            check=True,
-            text=True,
+    stdout = run_yt_dlp([*command, '--', url], 'Audio extraction')
+    if stdout is None:
+        return None
+    path = output_path(stdout)
+    if path is None:
+        print(
+            "Audio extraction failed: yt-dlp did not report one nonempty output file",
+            file=sys.stderr,
         )
-        path = output_path(result.stdout)
-        if path is None:
-            print(
-                "Audio extraction failed: yt-dlp did not report one existing output file",
-                file=sys.stderr,
-            )
-            return None
-        return path
-    except subprocess.CalledProcessError as error:
-        detail = redact_url(error.stderr.strip() or str(error), url)
-        print(f"Audio extraction failed: {detail}", file=sys.stderr)
-        return None
-    except OSError as error:
-        print(f"Audio extraction failed: {error}", file=sys.stderr)
-        return None
+    return path
 
 
 def main():

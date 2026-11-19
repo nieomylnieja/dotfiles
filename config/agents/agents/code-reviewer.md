@@ -21,6 +21,7 @@ harness-config:
       edit: deny
       bash: deny
   codex:
+    model: gpt-6.2-astra
     model_verbosity: low
     model_reasoning_effort: high
     sandbox_mode: read-only

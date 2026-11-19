@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""
-Video downloader using yt-dlp.
-Supports downloading videos from various platforms.
-"""
+"""Inspect one video, retrieve captions, or download media without playback."""
 
 import argparse
 import json
@@ -28,6 +25,7 @@ QUALITY_FORMATS = {
     'audio': 'bestaudio',
 }
 OUTPUT_MARKER = "__YTDLP_OUTPUT__"
+CAPTIONS_MARKER = "__YTDLP_CAPTIONS__"
 HTTP_URL_PATTERN = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 
 
@@ -80,45 +78,118 @@ def output_path(stdout):
         return None
 
     path = Path(paths[0])
-    return str(path) if path.is_file() else None
+    return str(path) if path.is_file() and path.stat().st_size else None
+
+
+def run_yt_dlp(arguments, operation, timeout=None):
+    """Keep diagnostics separate from machine-readable standard output."""
+    command = [
+        'yt-dlp', '--ignore-config', '--no-playlist', '--no-colors',
+        '--socket-timeout', '20', '--retries', '1', '--extractor-retries', '1',
+        *arguments,
+    ]
+    try:
+        result = subprocess.run(
+            command, capture_output=True, check=True, text=True, timeout=timeout,
+        )
+    except FileNotFoundError:
+        print(
+            f"{operation} failed: yt-dlp is not available on PATH. "
+            "Use an authorized package environment, then retry.",
+            file=sys.stderr,
+        )
+        return None
+    except subprocess.TimeoutExpired:
+        print(f"{operation} failed: yt-dlp timed out after {timeout} seconds", file=sys.stderr)
+        return None
+    except (subprocess.CalledProcessError, OSError) as error:
+        detail = getattr(error, 'stderr', None) or str(error)
+        detail = redact_url(detail.strip())[-6000:]
+        print(f"{operation} failed: {detail}", file=sys.stderr)
+        if 'HTTP Error 403' in detail:
+            print(
+                "Use download_video.py with --diagnose to check the version and runtimes. "
+                "HTTP 403 alone does not identify the cause.", file=sys.stderr,
+            )
+        elif any(message in detail for message in (
+            'Failed to resolve', 'Name or service not known',
+            'Temporary failure in name resolution',
+        )):
+            print("Check network access and sandbox permissions before retrying.", file=sys.stderr)
+        return None
+
+    if result.stderr.strip():
+        print(redact_url(result.stderr.strip())[-6000:], file=sys.stderr)
+    return result.stdout
+
+
+def summarize_info(info):
+    """Exclude transport URLs and the large per-format and caption objects."""
+    fields = (
+        'id', 'title', 'description', 'uploader', 'channel', 'upload_date',
+        'duration', 'language', 'availability', 'extractor',
+    )
+    summary = {key: info[key] for key in fields if key in info}
+    summary['yt_dlp_version'] = (info.get('_version') or {}).get('version')
+    summary['chapters'] = [
+        {key: chapter[key] for key in ('start_time', 'end_time', 'title') if key in chapter}
+        for chapter in info.get('chapters') or []
+    ]
+    for key in ('subtitles', 'automatic_captions'):
+        summary[key] = sorted(info.get(key) or {})
+    return summary
 
 
 def extract_video_info(url):
     """Extract video information using yt-dlp."""
+    stdout = run_yt_dlp(
+        ['--skip-download', '--dump-json', '--', url],
+        'Video information', timeout=90,
+    )
+    if stdout is None:
+        return None
     try:
-        cmd = [
-            'yt-dlp',
-            '--ignore-config',
-            '--no-download',
-            '--dump-json',
-            '--flat-playlist',
-            '--no-playlist',
-            url
-        ]
+        info = json.loads(stdout)
+        if not isinstance(info, dict) or not info.get('id'):
+            raise ValueError('expected metadata for one video')
+        return summarize_info(info)
+    except (ValueError, TypeError):
+        print("Video information failed: invalid metadata JSON", file=sys.stderr)
+        return None
 
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            check=True,
-            text=True,
-            timeout=30,
-        )
 
-        lines = result.stdout.strip().split('\n')
-        if lines:
-            return json.loads(lines[0])
+def caption_language(value):
+    if value == 'all' or not re.fullmatch(r'[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*', value):
+        raise argparse.ArgumentTypeError('select one language code, such as pl or en-orig')
+    return value
 
+
+def extract_captions(url, language, output_dir):
+    """Return one nonempty VTT file, preferring manual over automatic captions."""
+    stdout = run_yt_dlp([
+        '--skip-download', '--no-simulate', '--write-subs', '--write-auto-subs',
+        '--sub-langs', re.escape(caption_language(language)), '--sub-format', 'vtt',
+        '-o', f'{output_dir}/%(id)s.%(ext)s',
+        '--print', f'after_video:{CAPTIONS_MARKER}%(requested_subtitles)j',
+        '--', url,
+    ], 'Caption extraction', timeout=90)
+    if stdout is None:
         return None
-    except subprocess.CalledProcessError as error:
-        detail = redact_url(error.stderr.strip() or str(error), url)
-        print(f"Video information failed: {detail}", file=sys.stderr)
-        return None
-    except subprocess.TimeoutExpired:
-        print("Video information failed: yt-dlp timed out after 30 seconds", file=sys.stderr)
-        return None
-    except (FileNotFoundError, json.JSONDecodeError) as error:
-        print(f"Video information failed: {error}", file=sys.stderr)
-        return None
+    try:
+        marked = [line[len(CAPTIONS_MARKER):] for line in stdout.splitlines()
+                  if line.startswith(CAPTIONS_MARKER)]
+        tracks = json.loads(marked[0]) if len(marked) == 1 else None
+        if isinstance(tracks, dict) and len(tracks) == 1:
+            track = tracks.get(language) or {}
+            path = Path(track.get('filepath', ''))
+            if path.is_file():
+                with path.open(encoding='utf-8-sig') as captions:
+                    if captions.read(7).startswith('WEBVTT'):
+                        return str(path)
+    except (ValueError, TypeError, OSError):
+        pass
+    print(f"Caption extraction failed: no valid VTT file for {language}", file=sys.stderr)
+    return None
 
 
 def download_video(
@@ -133,7 +204,7 @@ def download_video(
     if output_dir is None:
         output_dir = os.getcwd()
 
-    cmd = ['yt-dlp', '--ignore-config', url]
+    cmd = []
     cmd.extend(['-o', f'{output_dir}/%(title)s.%(ext)s'])
     cmd.extend(['--print', f'after_move:{OUTPUT_MARKER}%(filepath)s'])
 
@@ -142,7 +213,6 @@ def download_video(
     elif quality in QUALITY_FORMATS:
         cmd.extend(['-f', QUALITY_FORMATS[quality]])
 
-    cmd.append('--no-playlist')
     if write_info_json:
         cmd.append('--write-info-json')
     if write_thumbnail:
@@ -151,28 +221,14 @@ def download_video(
     print(f"Downloading video from host: {video_hostname(url)}", file=sys.stderr)
     print(f"Output directory: {output_dir}", file=sys.stderr)
 
-    try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            check=True,
-            text=True,
-        )
-        path = output_path(result.stdout)
-        if path is None:
-            print(
-                "Download failed: yt-dlp did not report one existing output file",
-                file=sys.stderr,
-            )
-            return None
-        return path
-    except subprocess.CalledProcessError as error:
-        detail = redact_url(error.stderr.strip() or str(error), url)
-        print(f"Download failed: {detail}", file=sys.stderr)
+    stdout = run_yt_dlp([*cmd, '--', url], 'Download')
+    if stdout is None:
         return None
-    except OSError as error:
-        print(f"Error during download: {error}", file=sys.stderr)
-        return None
+    path = output_path(stdout)
+    if path is None:
+        print("Download failed: yt-dlp did not report one nonempty output file", file=sys.stderr)
+    return path
+
 
 def main():
     parser = argparse.ArgumentParser(description='Download video using yt-dlp')
@@ -182,14 +238,23 @@ def main():
     parser.add_argument('-q', '--quality',
                        choices=['best', '1080p', '720p', '480p', 'audio'],
                        help='Video quality')
-    parser.add_argument('--info-only', action='store_true',
-                       help='Only extract video info, do not download')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--info-only', action='store_true',
+                      help='Print compact metadata without downloading media')
+    mode.add_argument('--captions', type=caption_language, metavar='LANGUAGE',
+                      help='Download one VTT caption track without media')
+    mode.add_argument('--diagnose', action='store_true',
+                      help='Print redacted version/runtime diagnostics without downloading')
     parser.add_argument('--write-info-json', action='store_true',
                        help='Write a separate yt-dlp metadata JSON file')
     parser.add_argument('--write-thumbnail', action='store_true',
                        help='Write a separate thumbnail file')
 
     args = parser.parse_args()
+    if (args.info_only or args.captions or args.diagnose) and (
+        args.format or args.quality or args.write_info_json or args.write_thumbnail
+    ):
+        parser.error('media format and sidecar options require media download mode')
 
     if not is_video_url(args.url):
         print(
@@ -202,10 +267,24 @@ def main():
     if args.info_only:
         info = extract_video_info(args.url)
         if info:
-            print(json.dumps(info, indent=2))
+            print(json.dumps(info, indent=2, ensure_ascii=False))
             sys.exit(0)
         else:
             sys.exit(1)
+    elif args.captions:
+        path = extract_captions(args.url, args.captions, args.output)
+        if path:
+            print(path)
+            sys.exit(0)
+        sys.exit(1)
+    elif args.diagnose:
+        stdout = run_yt_dlp(
+            ['--verbose', '--simulate', '--', args.url], 'Diagnostics', timeout=90,
+        )
+        if stdout is not None:
+            print(redact_url(stdout.strip())[-6000:])
+            sys.exit(0)
+        sys.exit(1)
     else:
         downloaded_path = download_video(
             args.url,

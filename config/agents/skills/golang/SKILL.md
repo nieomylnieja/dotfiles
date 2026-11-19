@@ -91,8 +91,12 @@ run the repository's module-maintenance target or `go mod tidy`, then review the
   `if`/`else` chain with `switch` mechanically.
 - Extract a branch only when doing so gives it a useful abstraction or makes
   the caller materially easier to read.
-- Let `gofmt` decide ordinary layout. For a long declaration, a vertically
-  formatted parameter list is usually clearer than arbitrary wrapping.
+- Use `gofmt` for mechanical formatting. Add blank lines between logical
+  stages within a function, such as decoding, validation, and persistence.
+  Keep related statements together, including an operation and its error check.
+  Avoid both dense blocks of unrelated steps and a blank line after every statement.
+- For a long declaration, a vertically formatted parameter list is usually
+  clearer than arbitrary wrapping.
 - For fluent call chains that span lines, use the Go-valid style with the dot
   at the end of the preceding line.
 - Use `net.JoinHostPort` for host-and-port addresses. It handles IPv6 literals

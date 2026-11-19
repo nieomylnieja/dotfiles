@@ -6,9 +6,10 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/anthropics/skills.git",
       "skillPath": "skills/pdf/SKILL.md",
-      "skillFolderHash": "6369f4649de69bd6857c9bc3b058a77206009238",
+      "skillFolderHash": "ff7f37394819e5fa311324f953e3c0053a12309d",
       "installedAt": "2026-02-24T17:09:00.935Z",
-      "updatedAt": "2026-02-24T17:09:00.935Z"
+      "updatedAt": "2026-11-17T11:12:33.738Z",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
     },
     "skill-creator": {
       "source": "anthropics/skills",
@@ -42,18 +43,20 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/vercel-labs/agent-browser.git",
       "skillPath": "skills/agent-browser/SKILL.md",
-      "skillFolderHash": "82def67855a0d2aad7794207951820fa5422fdb0",
+      "skillFolderHash": "d75a393c9a371295c6d6be46c34938e76ef21184",
       "installedAt": "2026-05-01T16:55:09.856Z",
-      "updatedAt": "2026-08-31T15:43:52.433Z"
+      "updatedAt": "2026-11-17T11:12:33.744Z",
+      "commit": "b06e2533ba9b3823b8a96c859d455cb55f4d7893"
     },
     "improve-codebase-architecture": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "skillFolderHash": "39bd9cc130f7dfcc4e3ea0b3613f6ebed0d0ad2b",
+      "skillFolderHash": "587147dd230da299cc5e84971cb0a33f6676f8a6",
       "installedAt": "2026-05-14T20:29:51.308Z",
-      "updatedAt": "2026-10-28T06:51:48.769Z"
+      "updatedAt": "2026-11-17T11:12:33.759Z",
+      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa"
     },
     "excalidraw-diagram-generator": {
       "source": "github/awesome-copilot",

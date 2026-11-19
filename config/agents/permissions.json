@@ -77,9 +77,6 @@
     }
   },
   "mcp": {
-    "Context7": {
-      "*": "allow"
-    },
     "atlassian": {
       "get*": "allow"
     },
@@ -100,9 +97,6 @@
       "query*": "allow",
       "search*": "allow",
       "get*": "allow"
-    },
-    "sequential-thinking": {
-      "*": "allow"
     },
     "pg-aiguide": {
       "*": "allow"
