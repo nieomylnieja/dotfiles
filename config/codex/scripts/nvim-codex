@@ -9,7 +9,7 @@ fi
 socket="${runtime_dir}/nvim-codex.sock"
 
 if [[ ${1-} == --open-location ]]; then
-  exec nvim -l "$(dirname -- "$0")/../config/codex/scripts/open-neovide.lua" "${socket}" "$2"
+  exec nvim -l "$(dirname -- "$0")/open-neovide.lua" "${socket}" "$2"
 fi
 
 if [[ $# == 0 && -S "${socket}" ]] && focus=$(nvim --server "${socket}" --remote-expr 'exists(":NeovideFocus")' 2>/dev/null); then

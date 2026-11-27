@@ -29,7 +29,7 @@ context_size = "low"
 [desktop.custom_file_handlers.neovide]
 label = "Neovide (nvim-codex)"
 icon = "/etc/profiles/per-user/mh/share/icons/hicolor/48x48/apps/neovide.png"
-command = "/home/mh/.dotfiles/scripts/nvim-codex"
+command = "/home/mh/.dotfiles/config/codex/scripts/nvim-codex"
 args = ["--open-location"]
 input = "json_argument"
 

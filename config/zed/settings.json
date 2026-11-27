@@ -39,7 +39,7 @@
         { "language_server": { "name": "gopls" } },
         {
           "external": {
-            "command": "zed-format",
+            "command": "/home/mh/.dotfiles/config/zed/zed-format",
             "arguments": ["golangci-lint", "{buffer_path}"]
           }
         }
@@ -48,7 +48,7 @@
     "Markdown": {
       "formatter": {
         "external": {
-          "command": "zed-format",
+          "command": "/home/mh/.dotfiles/config/zed/zed-format",
           "arguments": ["markdownlint", "{buffer_path}"]
         }
       }

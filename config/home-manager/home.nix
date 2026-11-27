@@ -341,6 +341,8 @@ in
     enable = true;
   };
 
+  programs.neovide.enable = true;
+
   programs.cursor = {
     enable = true;
     argvSettings = {
@@ -379,6 +381,7 @@ in
 
   xdg.configFile = {
     "git/config".source = ../git/config;
+    "neovide/config.toml".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/config/neovide/config.toml";
     "zed/settings.json".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/config/zed/settings.json";
     "zed/keymap.json".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/config/zed/keymap.json";
     "zed/tasks.json".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/config/zed/tasks.json";
@@ -625,6 +628,7 @@ in
   programs.codex = {
     enable = true;
     context = builtins.readFile ../agents/AGENTS.md;
+    mutableSettings = true;
   };
 
   programs.go = {

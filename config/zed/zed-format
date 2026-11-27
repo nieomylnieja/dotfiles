@@ -1,0 +1,43 @@
+#!/usr/bin/env -S nvim -l
+local formatter, filename = arg[1], assert(arg[2], "expected a formatter and buffer path")
+local data = vim.fn.stdpath("data")
+-- Both the Mason binary and the none-ls project root can differ from Zed's defaults.
+vim.env.PATH = vim.fs.joinpath(data, "mason", "bin") .. ":" .. vim.env.PATH
+vim.opt.runtimepath:append(vim.fs.joinpath(data, "lazy", "none-ls.nvim"))
+local root = require("null-ls.config").get().root_dir(vim.fs.abspath(filename)) or vim.fn.getcwd()
+
+if formatter == "golangci-lint" then
+  local result = vim.system({ formatter, "fmt", "--stdin" }, { cwd = root, stdin = io.read("*a") }):wait()
+  if result.code ~= 0 or result.signal ~= 0 then
+    error(("golangci-lint fmt failed (exit %d, signal %d)\n%s"):format(result.code, result.signal, result.stderr))
+  end
+  assert(io.write(result.stdout))
+  return
+end
+
+assert(formatter == "markdownlint", "unknown formatter: " .. formatter)
+-- markdownlint --fix edits files in place. Zed supplies the unsaved buffer on stdin.
+local path = vim.fn.tempname() .. ".md"
+local file = assert(io.open(path, "wb"))
+assert(file:write(io.read("*a")))
+assert(file:close())
+
+local command = { formatter, "--fix", "--quiet", path }
+vim.list_extend(command, require("user.null-ls").markdownlint_extra_args({ root = root }))
+local result = vim.system(command, { cwd = root }):wait()
+-- With --quiet, status 1 and empty stderr mean lint findings remain after fixes.
+local findings_remain = result.code == 1 and result.stderr == ""
+if result.signal ~= 0 or (result.code ~= 0 and not findings_remain) then
+  error(("markdownlint failed (exit %d, signal %d)\n%s"):format(result.code, result.signal, result.stderr))
+end
+
+vim.opt.runtimepath:append(vim.fs.joinpath(data, "lazy", "md-table-tidy.nvim"))
+vim.o.modeline = false
+vim.cmd("silent noautocmd edit " .. vim.fn.fnameescape(path))
+vim.bo.fixendofline = false
+require("md-table-tidy").table_tidy_all()
+vim.cmd("silent noautocmd update")
+local formatted = assert(io.open(path, "rb"))
+local contents = assert(formatted:read("*a"))
+assert(formatted:close())
+assert(io.write(contents))

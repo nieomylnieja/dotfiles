@@ -138,7 +138,7 @@ hl.layer_rule({
 
 -- Keybindings
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
-hl.bind(mod .. " + V", hl.dsp.exec_cmd("neovide --notabs"))
+hl.bind(mod .. " + V", hl.dsp.exec_cmd("neovide --no-tabs"))
 hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("rofi -show drun -show-icons -auto-select"))
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("vivaldi"))
 hl.bind(mod .. " + SHIFT + B", hl.dsp.exec_cmd("rofi-bluetooth"))
