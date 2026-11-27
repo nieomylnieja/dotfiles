@@ -1,3 +1,5 @@
+vim.env.NVIM_MKDP_LOG_FILE = vim.fs.joinpath(vim.fn.stdpath("log"), "mkdp-nvim.log")
+
 -- specify browser to open preview page
 -- default: ''
 vim.g.mkdp_browser = os.getenv "BROWSER"
