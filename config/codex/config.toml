@@ -26,6 +26,16 @@ network_access = true
 [tools.web_search]
 context_size = "low"
 
+[desktop.custom_file_handlers.neovide]
+label = "Neovide (nvim-codex)"
+icon = "/etc/profiles/per-user/mh/share/icons/hicolor/48x48/apps/neovide.png"
+command = "/home/mh/.dotfiles/scripts/nvim-codex"
+args = ["--open-location"]
+input = "json_argument"
+
+[desktop.open-in-target-preferences]
+global = "custom:neovide"
+
 [[hooks.SessionStart]]
 matcher = "^fork$"
 

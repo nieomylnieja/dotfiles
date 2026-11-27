@@ -1,0 +1,5 @@
+startup-message-capture = false
+
+[font]
+normal = ["mononoki Nerd Font"]
+size = 12.0

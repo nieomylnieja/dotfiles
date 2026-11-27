@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [[ ! -d "${runtime_dir}" || ! -O "${runtime_dir}" || "$(stat -Lc %a -- "${runtime_dir}")" != 700 ]]; then
+  printf 'Expected a private runtime directory at %s\n' "${runtime_dir}" >&2
+  exit 1
+fi
+socket="${runtime_dir}/nvim-codex.sock"
+
+if [[ ${1-} == --open-location ]]; then
+  exec nvim -l "$(dirname -- "$0")/../config/codex/scripts/open-neovide.lua" "${socket}" "$2"
+fi
+
+if [[ $# == 0 && -S "${socket}" ]] && focus=$(nvim --server "${socket}" --remote-expr 'exists(":NeovideFocus")' 2>/dev/null); then
+  if [[ ${focus} == 2 ]]; then
+    exec nvim --server "${socket}" --remote-expr 'execute("NeovideFocus")'
+  fi
+  exec neovide --server "${socket}"
+fi
+
+exec neovide --no-tabs -- --listen "${socket}" "$@"
