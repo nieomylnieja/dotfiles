@@ -45,12 +45,12 @@ worktree_setup() {
 @test "creates and verifies an exact detached commit checkout" {
   head_commit="$(git -C "${repo}" rev-parse HEAD)"
 
-  run worktree_setup --commit "${head_commit}" review/pr-1
+  run worktree_setup --commit "${head_commit}" review-pr-1
 
   [ "${status}" -eq 0 ]
   [ "$(jq -r '.head' <<<"${output}")" = "${head_commit}" ]
   [ "$(jq -r '.branch' <<<"${output}")" = "null" ]
-  [ "$(git -C "${repo}/.worktrees/review/pr-1" rev-parse HEAD)" = "${head_commit}" ]
+  [[ "$(git -C "${repo}/.worktrees/review-pr-1" rev-parse HEAD)" = "${head_commit}" ]]
 }
 
 @test "reuses a dirty worktree without resetting it" {
@@ -67,12 +67,12 @@ worktree_setup() {
 
 @test "rejects a branch-attached checkout in exact commit mode" {
   head_commit="$(git -C "${repo}" rev-parse HEAD)"
-  git -C "${repo}" branch review/pr-7
-  mkdir -p "${repo}/.worktrees/review"
+  git -C "${repo}" branch review-pr-7
+  mkdir -p "${repo}/.worktrees"
   git -C "${repo}" worktree add --quiet \
-    "${repo}/.worktrees/review/pr-7" review/pr-7
+    "${repo}/.worktrees/review-pr-7" review-pr-7
 
-  run worktree_setup --commit "${head_commit}" review/pr-7
+  run worktree_setup --commit "${head_commit}" review-pr-7
 
   [ "${status}" -eq 1 ]
   [[ "${output}" == *"expected a detached checkout"* ]]
@@ -135,11 +135,32 @@ worktree_setup() {
 }
 
 @test "creates a missing remote branch from the explicit base" {
-  run worktree_setup --fetch --base main feature/new
+  git -C "${repo}" switch --quiet -c release/v2
+  git -C "${repo}" commit --quiet --allow-empty -m release
+  git -C "${repo}" push --quiet origin release/v2
+  git -C "${repo}" switch --quiet main
+
+  run worktree_setup --fetch --base release/v2 fix-login-v2
 
   [ "${status}" -eq 0 ]
-  [ "$(jq -r '.branch' <<<"${output}")" = "feature/new" ]
-  [ "$(git -C "${repo}/.worktrees/feature/new" merge-base main HEAD)" = "$(git -C "${repo}" rev-parse main)" ]
+  [[ "$(jq -r '.branch' <<<"${output}")" = "fix-login-v2" ]]
+  [[ "$(git -C "${repo}/.worktrees/fix-login-v2" rev-parse HEAD)" = "$(git -C "${repo}" rev-parse release/v2)" ]]
+}
+
+@test "rejects invalid task branch names before creating a branch or worktree" {
+  for name in codex/foo feat/login fix_login fix.login Fix-login fix--login fix-login- fix-lögin; do
+    run -2 worktree_setup "${name}"
+    [[ "${output}" == *"${name}"* ]]
+    run -1 git -C "${repo}" show-ref --verify --quiet "refs/heads/${name}"
+    [[ ! -e "${repo}/.worktrees" ]]
+  done
+}
+
+@test "rejects a slash in a detached worktree label" {
+  run -2 worktree_setup --commit HEAD review/pr-1
+
+  [[ "${output}" == *"review/pr-1"* ]]
+  [[ ! -e "${repo}/.worktrees" ]]
 }
 
 @test "rejects hidden-file copy options" {

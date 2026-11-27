@@ -16,6 +16,7 @@ rewrite working code.
 - [Go 1.24](#go-124)
 - [Go 1.25](#go-125)
 - [Go 1.26](#go-126)
+- [Go 1.27](#go-127)
 - [Modernization Decisions](#modernization-decisions)
 - [Official Sources](#official-sources)
 
@@ -153,10 +154,11 @@ release; that default changed in Go 1.24.
 
 ### Timers and tickers
 
-For a main module that declares Go 1.23 or later, timer and ticker channels use
-the new synchronous semantics, and unreferenced timers and tickers can be
-garbage-collected even if their `Stop` methods were not called. The
-`asynctimerchan` `GODEBUG` setting can select the old behavior temporarily.
+With Go 1.23 through 1.26 toolchains, a main module at `go 1.23` or later
+gets synchronous timer and ticker channels by default. The garbage collector
+can reclaim unreachable timers and tickers without a call to `Stop`.
+In those toolchains, `GODEBUG=asynctimerchan=1` restores the old behavior.
+See [Go 1.27](#go-127) for newer toolchains.
 
 This does not make lifecycle management obsolete. Call `Stop` when future
 ticks or timer work should cease. The change only means an unreachable timer or
@@ -232,16 +234,16 @@ Choose the tag from the required JSON representation. Do not replace
   module is Go 1.26 or later.
 - Generic types may refer to themselves in their type parameter lists, enabling
   self-referential constraints.
-- `errors.AsType[E]` is the type-safe generic counterpart to `errors.As`. Use it
-  for a statically known error type when the target is Go 1.26 or later.
-  Existing `errors.As` code remains valid and supports broader dynamic target
-  forms.
+- `errors.AsType[E](err)` returns the first matching error and a boolean.
+  The type argument must implement `error`. See the
+  [error-matching rules](../SKILL.md#errors-and-panics) for when to use `errors.As`.
 
 ### Tools and library
 
-- `go fix` was rebuilt around analysis-based modernizers. Inspect
-  `go tool fix help` for the installed toolchain's analyzers instead of keeping
-  an assumed exhaustive list. Review its diff and run the full test suite.
+- `go fix` uses analyzers to modernize packages. For a successful `-diff`
+  preview with proposed edits, Go 1.26.0 through 1.26.2 return status 0.
+  Go 1.26.3 and later return status 1 for a nonempty patch. See the
+  [package verification workflow](../SKILL.md#inspect-and-verify).
 - `log/slog.NewMultiHandler` sends records to multiple handlers.
 - `bytes.Buffer.Peek` returns up to the next `n` bytes without advancing the
   buffer. The returned slice aliases buffer storage and is valid only until the
@@ -263,6 +265,78 @@ Use the operation's Go 1.26 documentation. For deterministic cryptographic
 tests, use `testing/cryptotest.SetGlobalRandom` where supported. The temporary
 `cryptocustomrand=1` `GODEBUG` setting restores old behavior for affected APIs.
 
+## Go 1.27
+
+### Language
+
+- A method on a concrete type can declare its own type parameters. Interface
+  methods cannot declare type parameters, and a generic method cannot
+  implement an interface method.
+- A keyed struct literal can initialize a promoted field by name when its
+  selector is unambiguous.
+- Assigning or converting a generic function to a matching function type can
+  infer its type arguments from that type.
+
+### Standard library
+
+- `strings.CutLast` and `bytes.CutLast` split at the last occurrence of a
+  separator. Check `found` to distinguish a missing separator from a trailing
+  one. On a miss, both return the original input as the first result. The
+  second result is `""` for strings and `nil` for bytes. The byte slices
+  share the input's backing array.
+- Use `(*url.URL).Clone` for an independent URL and `url.Values.Clone` to
+  copy query parameters before editing their values. A shallow map copy still
+  shares the underlying `[]string` values.
+- The standard `uuid` package generates and parses UUIDs. Use `uuid.NewV4`
+  or `uuid.NewV7` when the UUID version is part of the contract.
+- A local `*rand.Rand` from `math/rand/v2` now has a generic `N` method.
+  Use `r.N(bound)` to keep sampling from that generator and preserve the
+  bound's integer type.
+- `encoding/json/v2` and `encoding/json/jsontext` are available without an
+  experiment flag. The `encoding/json` import keeps v1 behavior, although
+  error text can change. The v2 defaults reject duplicate object names and
+  invalid UTF-8. Test the wire contract before switching imports.
+- With the standard HTTP/1 client transport, closing a response body can drain
+  a bounded amount of unread data for connection reuse. Callers still own
+  `Body.Close`. Read to EOF when the application needs the complete body or trailers.
+
+### Tools
+
+- `go test` now runs the `stdversion` vet check by default. It reports standard
+  library symbols that are too new for the referring file's Go version.
+- In Go 1.27 files, the `printf` vet check flags `fmt.Errorf` calls that wrap
+  a `*E` with `%w` when `E` already implements `error`. Check which dynamic
+  type callers expect to match.
+- Go 1.27 adds the `errorsastype` fixer for simple `errors.As` checks in files
+  targeting Go 1.26 or later. From the package directory, run
+  `go fix -diff -errorsastype .` to preview this fixer alone.
+- Other new fixers include `slicesbackward` for reverse slice loops
+  (`slices.Backward` needs Go 1.23+), `atomictypes`, `embedlit`, and
+  `unsafefuncs`. The WaitGroup fixer is now `waitgroupgo`. The tool
+  dropped `fmtappendf`.
+- Check file diagnostics alongside the package preview. The
+  [gopls `stringscut` analyzer](https://go.dev/gopls/analyzers#stringscut)
+  can suggest `CutLast` for a `LastIndex` split that Go 1.27.3's `go fix` leaves in place.
+- When upgrading a module, let `go mod tidy` consolidate extra `require`
+  blocks according to the [module's Go directive](../SKILL.md#dependencies-and-modules).
+
+### Testing and runtime
+
+- `httptest.NewTestServer` supports HTTP over an in-memory network.
+  `synctest.Sleep` advances fake time and waits for other goroutines to settle.
+  See the [Go testing guide](../../golang-testing/SKILL.md#time-context-and-cleanup).
+- DEFLATE output can change for the same input, including in gzip, ZIP, and
+  PNG. Compare decoded content in tests when that is the public contract.
+- Use the `goroutineleak` pprof profile to find goroutines blocked on
+  unreachable synchronization primitives. A wait on a globally reachable
+  channel can escape detection.
+- Timer and ticker channels are synchronous for every module. Remove
+  `asynctimerchan=1` when upgrading. In `GODEBUG`, it makes Go 1.27 programs
+  fail at startup. In `go.mod` or a `//go:debug` directive, the Go command
+  rejects it during the build.
+- Check deployment targets before a toolchain upgrade. Go 1.27 requires macOS
+  13 or later and uses the ELFv2 ABI on Linux `ppc64`.
+
 ## Modernization Decisions
 
 Apply these replacements only when their stated condition holds:
@@ -279,7 +353,8 @@ Apply these replacements only when their stated condition holds:
 | JSON `omitempty` | `omitzero` or both | Target is Go 1.24+ and wire semantics require zero testing |
 | WaitGroup bookkeeping | `WaitGroup.Go` | Target is Go 1.25+ and task must not panic |
 | Pointer helper | `new(expr)` | Target is Go 1.26+ and helper has no other semantics |
-| `errors.As` target variable | `errors.AsType` | Target is Go 1.26+ and generic form is clearer |
+| `errors.As` target variable | `errors.AsType[E](err)` | Target is Go 1.26+ and the known type `E` implements `error` |
+| `LastIndex` followed by slicing | `strings.CutLast` or `bytes.CutLast` | Target is Go 1.27+ and the caller needs the parts. Keep `LastIndex` for a byte offset. |
 | `ReverseProxy.Director` | `ReverseProxy.Rewrite` | Target is Go 1.20+; preferred when resolving the Go 1.26 deprecation |
 | Host/port formatting | `net.JoinHostPort` | Address is a network host and port |
 <!-- markdownlint-enable MD013 -->
@@ -296,3 +371,5 @@ Apply these replacements only when their stated condition holds:
 - [Go 1.24 release notes](https://go.dev/doc/go1.24)
 - [Go 1.25 release notes](https://go.dev/doc/go1.25)
 - [Go 1.26 release notes](https://go.dev/doc/go1.26)
+- [Using go fix to modernize Go code](https://go.dev/blog/gofix)
+- [Go 1.27 release notes](https://go.dev/doc/go1.27)

@@ -3,7 +3,7 @@ name: code-reviewer
 description: |
   Review substantive code changes for correctness, regressions, compatibility, and
   consequential repository rules. Use for requested code reviews and independent review of
-  major or risky changes.
+  major or risky changes. The SQL reviewer owns SQL and database semantics.
 color: "#5e81ac"
 harness-config:
   claude-code:
@@ -36,6 +36,8 @@ status and include staged, unstaged, and untracked changes. State what you revie
 ## Focus
 
 - Trace changed behavior through callers, dependencies, and public interfaces.
+- For database calls, review bindings, transaction ownership, error handling, and result consumption.
+  If SQL needs review, flag it for `sql-reviewer` in your report to the coordinator or main session.
 - Check boundary conditions, state transitions, concurrency, and resource ownership.
 - Check compatibility, data integrity, security boundaries, and failure behavior.
 - Report performance concerns only with a concrete mechanism and relevant scale.

@@ -44,8 +44,8 @@ including unchanged files. Judge behavioral protection rather than a line-covera
 
 Inspect production code to evaluate test coverage and expectations. Own findings about test
 strategy, usefulness, and correctness. Apply test conventions when assessing those concerns.
-The `standards-guardian` owns convention-only findings. The `code-reviewer` owns implementation
-defects in production and test code. Send evidence outside this role to the coordinator for
+The `standards-guardian` owns convention-only findings. The code and SQL reviewers own implementation
+defects in their respective scopes. Send evidence outside this role to the coordinator for
 verification and deduplication.
 
 Distinguish a verified test defect from an optional coverage improvement. Report checks run

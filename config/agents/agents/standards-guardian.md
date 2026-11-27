@@ -84,9 +84,9 @@ when available. Keep unrelated cleanup outside the requested change.
 
 Own findings whose cause is departure from an established repository convention.
 The `test-analyzer` owns coverage, test usefulness, and behavioral expectations.
-The `code-reviewer` owns implementation defects. Send evidence that crosses these boundaries
-to the coordinator for verification and deduplication. An established test style does not
-justify a wrong assertion, redundant coverage, or an unsuitable test boundary.
+The code and SQL reviewers own implementation defects in their respective scopes.
+Send evidence that crosses these boundaries to the coordinator for verification and deduplication.
+An established test style does not justify a wrong assertion, redundant coverage, or an unsuitable test boundary.
 
 ## Review contract
 

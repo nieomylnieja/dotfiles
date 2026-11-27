@@ -6,6 +6,10 @@
 - Evaluate claims and proposed approaches against available evidence. Challenge a
   decision when the evidence, constraints, or tradeoffs warrant it; do not invent
   disagreement for its own sake.
+- When the user questions a previous answer, recheck the disputed claim and its
+  reasoning. If the claim still holds, explain why. If you find an error,
+  correct the affected part and say what you missed. If the evidence is
+  inconclusive, say what remains uncertain.
 - Avoid praise, emotional validation, and approval phrases. State what is correct,
   incorrect, uncertain, or unverified and explain why.
 - Ask only when a missing choice, source, or authorization would materially change
@@ -48,6 +52,16 @@ $DOTFILES/config/agents/skills/<skill-name>/scripts/check.sh
 
 Do not capture output only to print it again. Assign output when a later command
 actually uses the value.
+
+## Git worktrees and branches
+
+- Always invoke the user's `git-worktrees` skill to create or reuse a worktree.
+  Never use a harness's built-in worktree feature, including Codex worktrees
+  and subagent worktree isolation.
+- Give every branch you create or rename a plain, descriptive name such as
+  `fix-login-timeout`. Use lowercase letters and digits with single dashes
+  between words. Omit tool and category prefixes. Never use a slash, as in
+  `codex/foo` or `feat/login`.
 
 ## Scope and repository state
 

@@ -36,8 +36,10 @@ When the target is known, state it briefly. Use compatible modern features when
 they improve clarity, correctness, or measured performance. Do not use a newer
 feature merely because it exists.
 
-Consult [versioned-features.md](./references/versioned-features.md) before
-introducing or recommending a feature added after Go 1.17.
+Use [versioned-features.md](./references/versioned-features.md) to find simpler
+forms supported by the project. If a feature or target release is missing,
+check the corresponding release notes, including the minor library changes.
+Start with the [Go release history](https://go.dev/doc/devel/release).
 
 ## Inspect and Verify
 
@@ -48,8 +50,10 @@ modules, and formatting rules that bare Go commands miss.
 For code navigation and API questions:
 
 1. Use `gopls` through an available language-server tool for symbols,
-   references, diagnostics, and type information.
-2. Use `go doc` or official package documentation for API contracts.
+   references, and type information.
+2. Use `go doc` or official package documentation for API contracts. With a
+   Go 1.27+ toolchain, `go doc -ex` includes examples and
+   `go doc example.com/pkg@v1.2.3` looks up a specific dependency version.
 3. Read dependency or standard-library source when implementation details are
    relevant.
 
@@ -61,6 +65,17 @@ Formatting and checks:
 - Use the project's formatting target first.
 - Otherwise, run `gofmt` on changed Go files. Run `goimports` only when the
   project uses it or import organization needs it.
+- When `gopls` is available, check the changed Go files after formatting.
+  Include hints. With the `gopls` MCP server, pass the files' absolute paths
+  in the `files` argument to `go_diagnostics`. With the CLI, run
+  `gopls check -severity=hint path/to/file.go` from the owning module.
+  The default CLI threshold hides modernization hints. Apply suggestions that
+  fit the task and preserve behavior, then recheck the affected files.
+- For a package-wide modernization check with a Go 1.26+ toolchain, run
+  `go fix -diff ./path/to/pkg` from the owning module. To narrow the preview,
+  choose a fixer listed by `go tool fix help`. Inspect the patch and any errors.
+  If the whole patch fits the task, rerun the command without `-diff` to apply
+  it. Otherwise, apply the relevant edits individually.
 - Run the project's tests and checks after changes.
 - If no project command exists, use relevant commands such as `go test ./...`,
   `go vet ./...`, and the configured linter.
@@ -78,10 +93,11 @@ dependency, check [libraries.md](./references/libraries.md), repository policy,
 maintenance status, licenses, supported Go versions, and the dependency's
 transitive cost.
 
-Preserve the repository's `go.mod` organization. Go does not require a fixed
-number of `require` blocks. After adding, removing, or updating dependencies,
-run the repository's module-maintenance target or `go mod tidy`, then review the
-`go.mod` and `go.sum` diff for unintended changes.
+After dependency changes, run the repository's module-maintenance target or
+`go mod tidy` and review the `go.mod` and `go.sum` diff. For modules declaring
+`go 1.27` or later, tidy consolidates requirements into at most two groups,
+one for direct dependencies and one for indirect dependencies. Older modules
+can retain additional groups.
 
 ## Structure and Style
 
@@ -101,6 +117,9 @@ run the repository's module-maintenance target or `go mod tidy`, then review the
   at the end of the preceding line.
 - Use `net.JoinHostPort` for host-and-port addresses. It handles IPv6 literals
   correctly. Convert an integer port with `strconv.Itoa`.
+- On Go 1.27+, use `before, after, found := strings.CutLast(s, sep)` to split
+  at the final separator. Use `bytes.CutLast` for byte slices. Keep `LastIndex`
+  when the caller needs the byte offset.
 
 Keep comments focused on contracts, invariants, side effects, constraints, and
 non-obvious rationale. Do not ban inline comments: use them sparingly when code
@@ -120,29 +139,48 @@ implementation type that should remain hidden.
 Use [interface-design.md](./references/interface-design.md) for the full
 decision guide.
 
+## Method Receivers
+
+Prefer a value receiver for a small struct that is safe to copy and whose
+methods treat it as a value. An empty, stateless struct is a common example.
+Use a pointer receiver when a method updates the original struct, needs its
+identity, or would copy a large value or a field such as `sync.Mutex`.
+
+Choose receivers for the type as a whole. If other methods need a pointer,
+read-only methods usually use one too. Before changing an existing receiver,
+check interface satisfaction and any behavior defined for a nil receiver.
+A method declared on `T` belongs to the method sets of both `T` and `*T`.
+A method declared on `*T` belongs only to the pointer's method set.
+
 ## Errors and Panics
 
-After checking that `err` is non-nil, add useful operation or resource context.
-Preserve the error chain when callers should be able to inspect the underlying
-error:
+Use `errors.New("no files selected")` for a fixed message, or `errors.New(msg)`
+when `msg` already contains the intended text. Use `fmt.Errorf` to format values
+or wrap a non-nil error. Include the operation or resource when it adds context.
 
 ```go
 return fmt.Errorf("open config %q: %w", path, err)
 ```
 
-Use `errors.Is` and `errors.As` (or `errors.AsType` on Go 1.26+) instead of
-matching error text. Handle an error close to the operation unless a deliberate
-aggregation or cleanup pattern requires otherwise. Never discard an error
-silently.
+Check fixed-message `fmt.Errorf` calls even when `gopls` reports no diagnostic.
+The `perfsprint` linter flags these calls in projects that enable it.
 
-Wrapping with `%w` exposes the underlying error through `errors.Is` and
-`errors.As`, which can become part of a public API contract. Use `%v` or a
-package-defined error when the abstraction should hide that error identity.
+Use `errors.Is` to match a sentinel. On Go 1.26+, prefer `errors.AsType[T](err)`
+when the target type is known and implements `error`. For example,
+`pathErr, ok := errors.AsType[*fs.PathError](err)` returns the matching error
+and a boolean. This also works in compound conditions that `gopls` can miss.
+Use `errors.As` for older Go versions, a target type chosen at run time, or
+an interface such as `interface{ Timeout() bool }` that does not implement `error`.
 
-Do not add `github.com/pkg/errors` or `golang.org/x/xerrors` solely for wrapping
-in modern Go; `%w`, `errors.Is`, `errors.As`, and `errors.Join` cover the
-standard cases. Preserve existing third-party use when compatibility or
-required stack-capture behavior justifies it.
+Handle an error close to the operation unless aggregation or cleanup requires
+otherwise. Never discard an error silently. Wrapping with `%w` exposes the
+underlying error to callers and can make its identity part of a public API
+contract. Use `%v` or a package-defined error when the abstraction should hide
+that identity.
+
+Use the standard library for wrapping, matching, and joining errors. Keep
+existing uses of `github.com/pkg/errors` or `golang.org/x/xerrors` when
+compatibility or stack capture requires them.
 
 Return errors for expected failures and failures callers can handle. Panic is
 appropriate only for a documented programmer-contract violation or an internal

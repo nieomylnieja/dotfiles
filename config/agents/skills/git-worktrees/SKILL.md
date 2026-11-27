@@ -1,34 +1,33 @@
 ---
 name: git-worktrees
 description: |
-  Use when approved feature work needs isolation, or when reviewing a branch without switching the current checkout.
-  Create or reuse a verified checkout under `.worktrees/` without resetting existing work.
+  Use whenever an agent creates or reuses a Git worktree, including for delegated tasks and reviews.
 allowed-tools: Bash(*scripts/worktree-setup.sh*) Bash(git worktree *)
 ---
 
 # Git worktrees
 
 Announce that the task will use an isolated worktree.
-Honor a user-supplied worktree path instead of creating another checkout.
+Never use a harness's built-in worktree feature.
+If the user supplies an existing worktree, verify its identity before reuse.
 
 ## Setup
 
-Choose a plain, descriptive `BRANCH` name with no slash (`/`). Use one path
-segment, such as `fix-login-timeout`, not a categorized name such as
-`feat/login-timeout`. The branch name also becomes the directory name directly
-under `.worktrees/`.
+Choose a descriptive branch name such as `fix-login-timeout`.
+Use lowercase letters and digits with single dashes between words.
+The helper uses this name as the directory directly under `.worktrees/`.
 
-Run the helper from the repository root:
+Run the helper from the root of the primary checkout.
+If the harness started the task in its own worktree, return to the primary checkout first.
 
 ```sh
 $DOTFILES/config/agents/skills/git-worktrees/scripts/worktree-setup.sh BRANCH
 ```
 
 Use `--base BRANCH` only when creating a new branch from a non-default base.
-Use `--commit COMMIT LABEL` for an exact detached review checkout after the
-object is available locally. `LABEL` names the path under `.worktrees/`; include
-the pull request number and a short commit ID so a later head does not collide
-with an older review checkout. Use one path segment with no slash for `LABEL`.
+For a detached review, use `--commit COMMIT LABEL` once the commit exists locally.
+Use one directory name for `LABEL`, such as `review-pr-42-a1b2c3d`.
+The PR number and short commit ID distinguish checkouts of different revisions.
 Do not copy ignored or untracked hidden files into a worktree. If the task needs
 local configuration, ask for the exact non-secret source and destination as a
 separate operation.

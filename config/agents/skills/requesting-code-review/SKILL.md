@@ -14,7 +14,11 @@ Dispatch independent, read-only reviewers for the requested scope:
 
 - `standards-guardian` owns adherence to established code structure, patterns, and test conventions.
   Include it in every review, including focused reviews, documentation-only changes, and re-reviews.
-- `code-reviewer` owns implementation defects in production and test code.
+- `code-reviewer` owns implementation defects outside SQL, including those in test code and database callers.
+- `sql-reviewer` owns SQL statements and their plans, schemas, and migrations. Include SQL from query builders and ORMs.
+  Select it for SQL-only changes and pair it with the code reviewer for mixed changes.
+  Supply any authorized test database or existing plan.
+  Run permitted plan checks the reviewer requests and return the results.
 - `test-analyzer` owns test levels, coverage, usefulness, and assertion meaning.
   Include it when tests or meaningful behavior changed, even when test files are unchanged.
 

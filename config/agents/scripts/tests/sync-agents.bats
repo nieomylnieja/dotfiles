@@ -18,6 +18,7 @@ setup() {
   run_sync
   [[ "${status}" -eq 0 ]]
   [[ -f "${output_root}/codex/standards-guardian.toml" ]]
+  [[ -f "${output_root}/codex/sql-reviewer.toml" ]]
 
   local source name harness generated header
   for source in "${source_dir}/"*.md; do
@@ -61,11 +62,11 @@ setup() {
       "${output_root}/${harness}/review-coordinator.md" >"${header}"
     if [[ "${harness}" == claude-code ]]; then
       yq -e '.effort == null and .model == "inherit" and
-        (.tools | contains("Agent(standards-guardian, code-reviewer, spec-reviewer, test-analyzer, silent-failure-hunter, type-design-analyzer, docs-analyzer, security-reviewer)"))' \
+        (.tools | contains("Agent(standards-guardian, code-reviewer, sql-reviewer, spec-reviewer, test-analyzer, silent-failure-hunter, type-design-analyzer, docs-analyzer, security-reviewer)"))' \
         "${header}"
     else
       yq -e '.model == null and .reasoningEffort == null and .permission.task == {
-        "*": "deny", "standards-guardian": "allow", "code-reviewer": "allow", "spec-reviewer": "allow",
+        "*": "deny", "standards-guardian": "allow", "code-reviewer": "allow", "sql-reviewer": "allow", "spec-reviewer": "allow",
         "test-analyzer": "allow", "silent-failure-hunter": "allow",
         "type-design-analyzer": "allow", "docs-analyzer": "allow", "security-reviewer": "allow"
       }' "${header}"

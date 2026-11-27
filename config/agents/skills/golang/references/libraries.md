@@ -29,6 +29,13 @@ Choose an external router or framework only for requirements the standard
 library does not meet. Account for middleware behavior, route precedence,
 encoded paths, observability integration, and migration cost.
 
+## UUIDs
+
+On Go 1.27+, use the standard `uuid` package when its formats fit.
+`uuid.New()` generates an ID, and `uuid.Parse(s)` accepts text and returns
+an error on invalid input. Check existing public types and accepted text
+formats before replacing a UUID dependency.
+
 ## CLI
 
 Use `flag` for small CLIs whose parsing and help requirements are simple.
@@ -86,6 +93,10 @@ transaction model, schema ownership, performance needs, and team experience.
 An ORM's hidden queries and impedance mismatch are costs to evaluate, not proof
 that every ORM use is wrong.
 
+In a Go 1.27+ driver, implement `driver.RowsColumnScanner` to scan into the
+destinations the caller supplies. Use `sql.ConvertAssign` to apply the same
+conversions as `Rows.Scan`.
+
 ## Testing
 
 Use the standard `testing` package and repository-local helpers first.
@@ -98,9 +109,9 @@ semantics.
 
 ## Serialization
 
-- Use `encoding/json` for stable standard JSON behavior. `encoding/json/v2`
-  remains experimental through Go 1.26 and requires
-  `GOEXPERIMENT=jsonv2`.
+- Use `encoding/json` when callers depend on v1 behavior. For
+  `encoding/json/v2`, Go 1.25 and 1.26 require `GOEXPERIMENT=jsonv2`.
+  See the [Go 1.27 defaults](./versioned-features.md#go-127) before migrating.
 - Consider [`github.com/goccy/go-yaml`](https://github.com/goccy/go-yaml) for
   YAML when its compatibility, AST, and error behavior fit.
 - Consider [`github.com/BurntSushi/toml`](https://github.com/BurntSushi/toml)
@@ -115,6 +126,9 @@ contract instead of treating formats or implementations as interchangeable.
 ## Go Source Analysis
 
 Use `go/parser`, `go/ast`, and `go/token` for syntax-only work on known files.
+On Go 1.27+, `go/scanner.Scanner.End` gives the end position of the scanned
+token. For type-aware tools, `go/types.Hasher` hashes types according to
+`types.Identical`. Handle `*types.Alias` nodes when processing alias declarations.
 
 Use
 [`golang.org/x/tools/go/packages`](https://pkg.go.dev/golang.org/x/tools/go/packages)

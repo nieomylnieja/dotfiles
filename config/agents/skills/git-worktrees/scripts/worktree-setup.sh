@@ -6,7 +6,10 @@ readonly PROG="${0##*/}"
 usage() {
   cat <<EOF
 Usage: ${PROG} [OPTION]... BRANCH
+       ${PROG} --commit COMMIT LABEL
 Create or reuse .worktrees/BRANCH without changing existing work.
+Use lowercase letters and digits with single dashes between words for BRANCH.
+In detached mode, LABEL is a single directory name under .worktrees/.
 
 Options:
   -b, --base BRANCH       base for a new branch (default: cached remote default)
@@ -38,6 +41,11 @@ detect_cached_default_branch() {
   [[ "${remote_head}" == refs/remotes/origin/* ]] ||
     fatal "cannot detect the cached remote default branch; use --base"
   printf '%s\n' "${remote_head#refs/remotes/origin/}"
+}
+
+valid_branch_name() {
+  local LC_ALL=C
+  [[ "$1" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
 }
 
 main() {
@@ -85,6 +93,11 @@ main() {
 
   [[ $# -eq 1 ]] || fatal "expected one BRANCH argument" 2
   branch="$1"
+  if [[ -n "${commit}" ]]; then
+    [[ "${branch}" != */* ]] || fatal "worktree label must be a single directory name: ${branch}" 2
+  elif ! valid_branch_name "${branch}"; then
+    fatal "branch name must use lowercase letters and digits with single dashes between words: ${branch}" 2
+  fi
   git check-ref-format --branch "${branch}" >/dev/null || fatal "invalid branch name: ${branch}" 2
   if [[ -n "${commit}" && "${fetch}" == true ]]; then
     fatal "--commit and --fetch cannot be combined; fetch the exact object before setup" 2

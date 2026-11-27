@@ -103,6 +103,16 @@
       "skillFolderHash": "ccb688a1b8d41cf26c3d226d5041f52dea5bb1f4",
       "installedAt": "2026-09-21T09:01:30.893Z",
       "updatedAt": "2026-09-25T12:42:45.720Z"
+    },
+    "gh-stack": {
+      "source": "github/gh-stack",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/github/gh-stack.git",
+      "commit": "80b6d6e910cc1b7eaa26b961d7721ade21084fed",
+      "skillPath": "skills/gh-stack/SKILL.md",
+      "skillFolderHash": "1f58c48379bc9fcab68e8a37cb41aad3ad937419",
+      "installedAt": "2026-11-24T09:31:16.648Z",
+      "updatedAt": "2026-11-24T09:31:16.648Z"
     }
   },
   "dismissed": {}

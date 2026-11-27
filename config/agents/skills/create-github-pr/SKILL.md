@@ -20,7 +20,7 @@ Honor explicit limits such as committed changes only or a draft pull request.
 1. Load `pr-description`.
 2. Use the requested base branch, or the remote default when none was specified.
 3. Use the requested head branch, or the current task branch.
-   When the task needs a new branch, choose an unused name from the task and repository conventions.
+   For a new branch, choose an unused dash-separated task name such as `fix-login-timeout`.
    Create it without a separate approval request.
    Never create a pull request from the base branch.
 4. Commit uncommitted task changes with `git-commit` before collecting final metadata,

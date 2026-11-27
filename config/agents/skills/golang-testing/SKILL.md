@@ -71,7 +71,9 @@ func TestParsePort(t *testing.T) {
 }
 ```
 
-Prefer `errors.Is` or `errors.As` for errors with stable identity or type.
+Check sentinel errors with `errors.Is`. On Go 1.26+, prefer `errors.AsType[T]`
+when the expected type implements `error`. For other targets, follow the
+[Go error-matching rules](../golang/SKILL.md#errors-and-panics).
 Assert exact text only when text is part of the public contract. Use a narrow
 substring assertion only when variable context prevents an exact comparison.
 
@@ -104,10 +106,15 @@ language semantics. Variables assigned outside the loop can still be shared.
 - Use `t.Context()` on Go 1.24+ when the operation should stop as the test
   completes. Keep an explicit derived context when the test must cancel earlier
   or assert cancellation behavior.
-- Use `testing/synctest` only on a supported Go version and only for code whose
-  concurrency fits a synctest bubble. Do not use it to hide a race.
-- Avoid sleeps as synchronization. Prefer events, channels, hooks, or eventual
-  assertions with a bounded deadline.
+- Inside a `testing/synctest` bubble (stable since Go 1.25), use `synctest.Wait()`
+  to wait for other goroutines to become durably blocked. On Go 1.27+,
+  use `synctest.Sleep(d)` when the assertion also depends on elapsed fake time.
+- On Go 1.27+, use `srv := httptest.NewTestServer(t, handler)` and `srv.Client()`
+  for HTTP tests that can use an in-memory network, including inside a bubble.
+  The test closes the server automatically. Call `srv.Start()` or `srv.StartTLS()`
+  before `srv.Client()` when the test needs a real loopback listener.
+- For synchronization outside a bubble, prefer events, channels, hooks, or
+  eventual assertions with a bounded deadline.
 - Run race-sensitive tests with the project's race target or `go test -race`.
 
 `t.Chdir`, `t.Setenv`, and process-global test helpers cannot be combined

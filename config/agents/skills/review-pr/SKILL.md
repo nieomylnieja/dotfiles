@@ -3,7 +3,7 @@ name: review-pr
 description: |
   Run a read-only review through a coordinator and independent specialist agents.
   Use when asked to review a PR, assess merge risk, or review selected code, test,
-  error-handling, security, type, documentation, comment, specification, or standards aspects.
+  SQL, error-handling, security, type, documentation, comment, specification, or standards aspects.
 allowed-tools: Bash(*scripts/gather-requirements.sh*) Bash(*scripts/review-meta.sh*) Bash(jira issue view*) Bash(mkdir -p */agents/pr-review/*) Edit(**/agents/pr-review/*/*.json) Write(**/agents/pr-review/*/*.json)
 ---
 
