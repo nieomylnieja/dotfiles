@@ -80,6 +80,47 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+local hover_docs = augroup("hover_docs")
+vim.api.nvim_create_autocmd("WinNew", {
+  group = hover_docs,
+  callback = function()
+    local win = vim.api.nvim_get_current_win()
+    if vim.api.nvim_win_get_config(win).relative == "win" then
+      -- The LSP tags the hover and sizes its contents after WinNew.
+      vim.schedule(function()
+        if vim.api.nvim_win_is_valid(win) and vim.w[win]["textDocument/hover"] then
+          require("user.hover").place(win)
+        end
+      end)
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = hover_docs,
+  pattern = "markdown",
+  callback = function(event)
+    local win = vim.fn.bufwinid(event.buf)
+    if win ~= -1 and vim.w[win]["textDocument/hover"] then
+      vim.wo[win].spell = false
+      require("user.hover").format(event.buf, win)
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd("WinResized", {
+  group = hover_docs,
+  callback = function()
+    for _, source in ipairs(vim.v.event.windows) do
+      local win = vim.b[vim.api.nvim_win_get_buf(source)].lsp_floating_preview
+      if win and vim.api.nvim_win_is_valid(win) and vim.w[win]["textDocument/hover"]
+          and vim.api.nvim_win_get_config(win).win == source then
+        require("user.hover").place(win)
+      end
+    end
+  end,
+})
+
 -- Auto create dir when saving a file, in case some intermediate directory does not exist
 vim.api.nvim_create_autocmd({ "BufWritePre" }, {
   group = augroup("auto_create_dir"),

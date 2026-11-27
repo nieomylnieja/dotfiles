@@ -25,7 +25,7 @@ local nord = {
 
 -- Enable contrast sidebars, floating windows and popup menus
 nord.sidebar = nord.dark_gray
-nord.float = nord.black
+nord.float = vim.g.neovide and "#202530" or "#343B48"
 
 nord.cursorlinefg = nord.dark_gray
 

@@ -59,7 +59,10 @@ end
 theme.loadEditor = function()
   return {
     NormalFloat = { fg = nord.darkest_white, bg = nord.float }, -- normal text and background color
-    FloatBorder = { fg = nord.darkest_white, bg = nord.float }, -- normal text and background color
+    FloatBorder = vim.g.neovide and { link = "NeovidePopupBorder" } or { fg = nord.light_gray, bg = nord.black },
+    NeovidePopupBorder = { fg = nord.glacier, blend = 100 },
+    HoverCap = { fg = nord.float, bg = nord.black },
+    HoverSeparator = { fg = nord.light_gray },
     WinBar = { bg = nord.black },
     WinBarNC = { bg = nord.black },
     ColorColumn = { fg = nord.none, bg = nord.dark_gray },                  -- used for the columns set with 'colorcolumn'
@@ -345,6 +348,7 @@ theme.loadLSP = function()
     LspReferenceText = { fg = nord.darkest_white, bg = nord.dark_gray },        -- used for highlighting "text" references
     LspReferenceRead = { fg = nord.darkest_white, bg = nord.dark_gray },        -- used for highlighting "read" references
     LspReferenceWrite = { fg = nord.darkest_white, bg = nord.dark_gray },       -- used for highlighting "write" references
+    LspReferenceTarget = { bg = nord.gray },
     LspCodeLens = { fg = nord.light_gray, style = "italic" },
     LspDiagnosticsError = { fg = nord.red },
     LspDiagnosticsWarning = { fg = nord.purple },
@@ -411,12 +415,12 @@ theme.loadPlugins = function()
     GitSignsDelete = { fg = nord.red },    -- diff mode: Deleted line |diff.txt|
     GitSignsDeleteNr = { fg = nord.red },  -- diff mode: Deleted line |diff.txt|
     GitSignsDeleteLn = { fg = nord.red },  -- diff mode: Deleted line |diff.txt|
-    GitSignsCurrentLineBlame = { fg = nord.light_gray_bright, style = "bold" },
+    GitSignsCurrentLineBlame = { fg = nord.blue },
 
     -- Telescope
-    TelescopePromptBorder = { fg = nord.off_blue },
-    TelescopeResultsBorder = { fg = nord.glacier },
-    TelescopePreviewBorder = { fg = nord.green },
+    TelescopeNormal = { link = "NormalFloat" },
+    TelescopeBorder = { link = "FloatBorder" },
+    TelescopeTitle = { fg = nord.glacier, bg = nord.float },
     TelescopeSelectionCaret = { fg = nord.glacier },
     TelescopeSelection = { fg = nord.glacier },
     TelescopeMatching = { fg = nord.off_blue },

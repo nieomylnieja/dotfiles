@@ -91,6 +91,12 @@ local function in_go_doc_link_context(ctx)
   return comment:sub(open_link):match("^%[[%w_./]*$") ~= nil
 end
 
+local completion_window = cmp.config.window.bordered({
+  border = require("user.float").border,
+  side_padding = vim.g.neovide and 0 or 1,
+  winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder,CursorLine:PmenuSel,Search:None",
+})
+
 cmp.setup({
   snippet = {
     expand = function(args)
@@ -98,8 +104,8 @@ cmp.setup({
     end,
   },
   window = {
-    completion = cmp.config.window.bordered(),
-    documentation = cmp.config.window.bordered(),
+    completion = completion_window,
+    documentation = completion_window,
   },
   mapping = cmp.mapping.preset.insert({
     ["<C-n>"] = cmp.mapping.select_next_item(),

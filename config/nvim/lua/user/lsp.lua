@@ -257,7 +257,7 @@ local function keymap(bufnr, server)
   nmap("<leader>ds", ts.lsp_document_symbols, "[D]ocument [S]ymbols")
   nmap("<leader>ws", ts.lsp_dynamic_workspace_symbols, "[W]orkspace [S]ymbols")
   nmap("<leader>fm", lsp_format, "[F]or[M]at buffer")
-  nmap("K", vim.lsp.buf.hover, "Hover Documentation")
+  nmap("K", require("user.hover").open, "Hover Documentation")
   nmap("gK", vim.lsp.buf.signature_help, "Signature Documentation")
   nmap("gD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
   nmap("<leader>D", ts.lsp_type_definitions, "Type [D]efinition")
@@ -283,6 +283,7 @@ end
 
 M.setup = function()
   require("mason").setup()
+  vim.diagnostic.config({ float = { border = require("user.float").border } })
 
   for _, sign in ipairs({
     { name = "DiagnosticSignError", text = "" },

@@ -41,6 +41,20 @@ map("n", "<C-Down>", "<cmd>resize -2<cr>", { desc = "Decrease window height" })
 map("n", "<C-Left>", "<cmd>vertical resize -2<cr>", { desc = "Decrease window width" })
 map("n", "<C-Right>", "<cmd>vertical resize +2<cr>", { desc = "Increase window width" })
 
+if vim.g.neovide then
+  local function map_zoom(keys, step, description)
+    for _, key in ipairs(keys) do
+      map({ "n", "v", "i", "c", "t" }, key, function()
+        local scale = vim.g.neovide_scale_factor or 1
+        vim.g.neovide_scale_factor = math.max(0.5, scale + step)
+      end, { desc = description })
+    end
+  end
+
+  map_zoom({ "<C-+>", "<C-=>", "<C-kPlus>" }, 0.1, "Zoom in")
+  map_zoom({ "<C-->", "<C-kMinus>" }, -0.1, "Zoom out")
+end
+
 -- Move Lines
 map("n", "<A-j>", "<cmd>m .+1<cr>==", { desc = "Move down" })
 map("n", "<A-k>", "<cmd>m .-2<cr>==", { desc = "Move up" })

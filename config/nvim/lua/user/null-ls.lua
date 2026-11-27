@@ -33,7 +33,7 @@ local function has_markdownlint_config(root)
   }) > 0
 end
 
-local function markdownlint_extra_args(params)
+function M.markdownlint_extra_args(params)
   if has_markdownlint_config(params.root) then
     return {}
   end
@@ -63,13 +63,13 @@ M.setup = function(lsp_config)
         diagnostic.severity = vim.diagnostic.severity.HINT
       end,
     }),
-    lint.markdownlint.with({ extra_args = markdownlint_extra_args }),
+    lint.markdownlint.with({ extra_args = M.markdownlint_extra_args }),
     -- FORMATTING:
     fmt.stylua,
     require("none-ls.formatting.golangci_lint"),
     fmt.ocamlformat,
     fmt.terraform_fmt,
-    fmt.markdownlint.with({ extra_args = markdownlint_extra_args }),
+    fmt.markdownlint.with({ extra_args = M.markdownlint_extra_args }),
     -- fmt.shfmt, -- handled by bash-language-server
     -- ACTIONS:
     action.gomodifytags.with({

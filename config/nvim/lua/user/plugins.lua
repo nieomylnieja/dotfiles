@@ -465,6 +465,13 @@ return {
       "MunifTanjim/nui.nvim",
     },
     opts = {
+      presets = { lsp_doc_border = true },
+      views = {
+        hover = {
+          size = { max_width = math.max(1, math.min(88, vim.o.columns - 4)) },
+          border = { padding = { 0, 0 } },
+        },
+      },
       notify = {
         enabled = false,
       },
@@ -472,6 +479,7 @@ return {
         enabled = false,
       },
       lsp = {
+        hover = { enabled = false },
         override = {
           ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
           ["vim.lsp.util.stylize_markdown"] = true,
@@ -538,7 +546,7 @@ return {
       {
         "<c-f>",
         function()
-          if not require("noice.lsp").scroll(4) then
+          if not require("user.hover").scroll(4) then
             return "<c-f>"
           end
         end,
@@ -550,7 +558,7 @@ return {
       {
         "<c-b>",
         function()
-          if not require("noice.lsp").scroll(-4) then
+          if not require("user.hover").scroll(-4) then
             return "<c-b>"
           end
         end,
@@ -582,7 +590,9 @@ return {
     "DrKJeff16/project.nvim",
     dependencies = { "nvim-telescope/telescope.nvim", "nvim-lua/plenary.nvim" },
     config = function()
-      require("project").setup({})
+      require("project").setup({
+        exclude_dirs = { "/tmp" },
+      })
       require("telescope").load_extension("projects")
     end,
   },
@@ -682,6 +692,28 @@ return {
   {
     "tpope/vim-fugitive",
     dependencies = { "tpope/vim-rhubarb" },
+  },
+  {
+    "lewis6991/gitsigns.nvim",
+    config = function(_, opts)
+      require("gitsigns").setup(opts)
+      require("user.blame")
+    end,
+    opts = {
+      signcolumn = false,
+      current_line_blame = true,
+      current_line_blame_opts = { delay = 0 },
+      current_line_blame_formatter = function(name, info)
+        if vim.fn.getline(info.final_lnum):match("^%s*$") then
+          return {}
+        end
+        local text = require("gitsigns.blame_formatter").expand_string(
+          "     <author>, <author_time:%R>", name, info, { self_author_text = "You" }
+        )
+        return { { text, "GitSignsCurrentLineBlame" } }
+      end,
+      current_line_blame_formatter_nc = "",
+    },
   },
   {
     "iamcco/markdown-preview.nvim",
