@@ -1,4 +1,8 @@
 {
+  "agent": {
+    "expand_terminal_card": false,
+    "thinking_display": "always_collapsed"
+  },
   "agent_servers": {
     "codex-acp": {
       "type": "registry"
@@ -25,6 +29,49 @@
   "tab_size": 2,
   "hard_tabs": false,
   "soft_wrap": "none",
+  "languages": {
+    "Go": {
+      "format_on_save": "off",
+      "code_actions_on_format": {
+        "source.organizeImports": false
+      },
+      "formatter": [
+        { "language_server": { "name": "gopls" } },
+        {
+          "external": {
+            "command": "zed-format",
+            "arguments": ["golangci-lint", "{buffer_path}"]
+          }
+        }
+      ]
+    },
+    "Markdown": {
+      "formatter": {
+        "external": {
+          "command": "zed-format",
+          "arguments": ["markdownlint", "{buffer_path}"]
+        }
+      }
+    }
+  },
+  "lsp": {
+    "gopls": {
+      "initialization_options": {
+        "gofumpt": true
+      }
+    },
+    "bash-language-server": {
+      "settings": {
+        "bashIde": {
+          "shfmt": {
+            "caseIndent": true,
+            "binaryNextLine": true,
+            "spaceRedirects": true
+          }
+        }
+      }
+    }
+  },
   "which_key": {
     "enabled": true,
     "delay_ms": 500
